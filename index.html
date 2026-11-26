@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive contractor automation demo for missed calls, quote follow-up, and post-job review requests.">
+<title>Never Lose a Lead | Interactive Demo</title>
+<style>
+  :root {
+    color-scheme: light;
+    font: 16px/1.55 system-ui, -apple-system, sans-serif;
+    color: #182a24;
+    background: #f3f5f0;
+    --muted: #486056;
+    --line: #d8e0d9;
+    --dark: #183a2f;
+    --accent: #216248;
+    --soft: #edf4ed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+  .wrap { width: min(74rem, calc(100% - 2rem)); margin-inline: auto; }
+  .site-header { background: var(--dark); color: #fff; }
+  .site-header .wrap { min-height: 3.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .site-header strong { font-size: .94rem; }
+  .site-header span { font-size: .86rem; color: #daebe0; }
+  main { padding: 2.1rem 0 3rem; }
+  .intro, .heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h1 { font-size: clamp(2.15rem, 5.8vw, 3.45rem); letter-spacing: -.045em; }
+  h2 { font-size: clamp(1.2rem, 2.8vw, 1.6rem); letter-spacing: -.02em; }
+  h3 { font-size: .95rem; }
+  p { margin: .55rem 0; }
+  .intro p { max-width: 49rem; color: var(--muted); }
+  .muted, dt, .clock, .event-list time { color: var(--muted); }
+  .hint { font-size: .88rem; }
+  .workflows { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.3rem 0 1rem; }
+  .workflows a, button {
+    font: inherit;
+    text-align: left;
+    padding: .52rem .72rem;
+    border: 1px solid #819587;
+    border-radius: 7px;
+    background: #fff;
+    color: var(--dark);
+    cursor: pointer;
+  }
+  .workflows a { text-decoration: none; font-weight: 650; }
+  .workflows a[aria-current="page"], button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:hover:not(:disabled), .workflows a:hover { filter: brightness(.95); }
+  button:disabled { color: #607166; border-color: var(--line); background: #f3f6f2; cursor: default; }
+  :focus-visible { outline: 3px solid #a95a12; outline-offset: 3px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(17rem, 1fr); gap: 1rem; align-items: start; }
+  .panel, .log { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: clamp(1rem, 2.4vw, 1.55rem); }
+  .heading p { margin-top: .25rem; }
+  .clock { font-size: .86rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .snapshot { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7.4rem, 100%), 1fr)); gap: .7rem; background: var(--soft); border-radius: 8px; padding: .8rem .95rem; margin: .85rem 0 1rem; }
+  dt { font-size: .79rem; }
+  dd { margin: .12rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .group-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .72rem; }
+  .group { border: 1px solid var(--line); border-radius: 8px; padding: .85rem; }
+  .group .snapshot { padding: .58rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .42rem; margin-top: .65rem; }
+  .actions button { font-size: .88rem; }
+  .event-list { list-style: none; padding: 0; margin: .55rem 0 0; }
+  .event-list li { border-top: 1px solid var(--line); padding: .72rem 0; overflow-wrap: anywhere; }
+  .event-list li:first-child { border-top: 0; }
+  .event-list time { display: inline-block; font-size: .79rem; margin-right: .5rem; font-variant-numeric: tabular-nums; }
+  .event-list p { font-size: .92rem; margin: .18rem 0 0; }
+  .warning { color: #8a3a21; }
+  code { overflow-wrap: anywhere; }
+  @media (max-width: 49rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .site-header .wrap { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap"><strong>Contractor Automation</strong><span>Interactive demo</span></div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Never Lose a Lead</h1>
+      <p>See how a contractor can respond to missed calls, follow up on quotes, and request reviews after completed jobs. Trigger an event and advance the clock to see what happens next.</p>
+      <p class="hint">Uses fictional contacts and simulated messages.</p>
+    </div>
+    <button id="reset" type="button">Reset demo</button>
+  </div>
+  <nav class="workflows" aria-label="Demo workflows">
+    <a href="?flow=w1" data-flow="w1">Missed-Call Text-Back</a>
+    <a href="?flow=w2" data-flow="w2">Quote Follow-Up</a>
+    <a href="?flow=w3" data-flow="w3">Post-Job Review Request</a>
+  </nav>
+  <noscript><p>This interactive demo requires JavaScript.</p></noscript>
+  <div class="layout">
+    <div id="workflow">
+      <section class="panel" id="w1" aria-labelledby="w1-title" hidden>
+        <div class="heading">
+          <div><h2 id="w1-title">Missed-Call Text-Back</h2><p class="muted">Alex (test contact) · +1 202-555-0101</p></div>
+          <span class="clock" id="w1-clock"></span>
+        </div>
+        <p>After a missed call, wait 60 seconds. A human answer or customer reply cancels a pending text. Redials within 20 minutes are grouped together.</p>
+        <dl class="snapshot">
+          <div><dt>Scheduled for</dt><dd id="w1-due"></dd></div>
+          <div><dt>Automatic texts</dt><dd id="w1-sent"></dd></div>
+          <div><dt>Owner handoff</dt><dd id="w1-handoff"></dd></div>
+          <div><dt>Manual replies</dt><dd id="w1-manual"></dd></div>
+        </dl>
+        <div class="group-grid">
+          <section class="group">
+            <h3>Call events</h3>
+            <div class="actions">
+              <button class="primary" type="button" data-action="miss">Missed call / redial</button>
+              <button type="button" data-action="human">Answered by a person</button>
+              <button type="button" data-action="voicemail">Confirmed voicemail</button>
+              <button type="button" data-action="ambiguous">Unknown call outcome</button>
+            </div>
+          </section>
+          <section class="group">
+            <h3>Timing and owner handoff</h3>
+            <div class="actions">
+              <button type="button" data-action="advance">Advance 60 seconds</button>
+              <button type="button" data-action="advance-window">Advance 20 minutes</button>
+              <button type="button" data-action="reply">Receive customer reply</button>
+              <button type="button" data-action="claim" id="w1-claim">Claim conversation</button>
+              <button type="button" data-action="manual" id="w1-manual-reply">Simulate a manual reply</button>
+              <button type="button" data-action="close" id="w1-close">Close handoff</button>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section class="panel" id="w2" aria-labelledby="w2-title" hidden>
+        <div class="heading">
+          <div><h2 id="w2-title">Quote Follow-Up</h2><p class="muted">Alex (test contact) · Two quotes for the same customer</p></div>
+          <span class="clock" id="w2-clock"></span>
+        </div>
+        <p>Each quote is rechecked after 24 hours. A reminder goes out once if the quote is still awaiting a reply. A reply, acceptance, or closure cancels the reminder for that quote.</p>
+        <div class="group-grid" id="quotes"></div>
+        <div class="actions"><button type="button" data-action="advance">Advance 24 hours and recheck</button></div>
+      </section>
+      <section class="panel" id="w3" aria-labelledby="w3-title" hidden>
+        <div class="heading">
+          <div><h2 id="w3-title">Post-Job Review Request</h2><p class="muted">J-201 · Drain cleaning · North Hollow Service, Location A</p></div>
+          <span class="clock" id="w3-clock"></span>
+        </div>
+        <p>Confirm completion and wait 10 minutes. At send time, check that the job is still complete and the review link points to the correct location.</p>
+        <dl class="snapshot">
+          <div><dt>Job status</dt><dd id="w3-status"></dd></div>
+          <div><dt>Scheduled for</dt><dd id="w3-due"></dd></div>
+          <div><dt>Review requests</dt><dd id="w3-sent"></dd></div>
+          <div><dt>Review destination</dt><dd id="w3-location"></dd></div>
+        </dl>
+        <p class="muted hint">Sample link <code id="w3-link"></code></p>
+        <div class="group-grid">
+          <section class="group">
+            <h3>Job events</h3>
+            <div class="actions">
+              <button type="button" data-action="schedule">Schedule job</button>
+              <button class="primary" type="button" data-action="complete">Confirm completion</button>
+              <button type="button" data-action="reopen">Reopen job</button>
+            </div>
+          </section>
+          <section class="group">
+            <h3>Review link and timing</h3>
+            <div class="actions">
+              <button type="button" data-action="wrong-link" id="w3-wrong">Use incorrect link</button>
+              <button type="button" data-action="correct-link" id="w3-correct">Restore correct link</button>
+              <button type="button" data-action="advance">Advance 10 minutes and recheck</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+    <aside class="log" aria-labelledby="event-title">
+      <h2 id="event-title">Event log</h2>
+      <p class="muted" id="empty-log">Trigger an event to see the decision and result.</p>
+      <ol class="event-list" id="event-list" aria-live="polite" aria-relevant="additions text"></ol>
+    </aside>
+  </div>
+</main>
+<template id="quote-template">
+  <article class="group">
+    <h3></h3>
+    <dl class="snapshot">
+      <div><dt>Status</dt><dd data-value="status"></dd></div>
+      <div><dt>Scheduled for</dt><dd data-value="due"></dd></div>
+      <div><dt>Reminders</dt><dd data-value="sent"></dd></div>
+    </dl>
+    <div class="actions">
+      <button class="primary" type="button" data-action="send">Send quote</button>
+      <button type="button" data-action="reply">Customer replies</button>
+      <button type="button" data-action="accept">Accept quote</button>
+      <button type="button" data-action="close">Close quote</button>
+    </div>
+  </article>
+</template>
+<script>
+"use strict";
+const WAIT = 60, WINDOW = 20 * 60, QUOTE_WAIT = 24 * 60 * 60, REVIEW_WAIT = 10 * 60;
+const quotes = {"Q-101": "Water heater replacement", "Q-102": "Leaky pipe repair"};
+const quoteStatus = {
+  draft: "Draft", awaiting: "Awaiting customer reply", replied: "Customer replied",
+  accepted: "Accepted", closed: "Closed"
+};
+const callTriggers = {
+  miss: "Missed call / redial", voicemail: "Confirmed voicemail", human: "Answered by a person",
+  ambiguous: "Unknown call outcome", reply: "Customer replied", claim: "Claim conversation",
+  manual: "Manual reply", close: "Close handoff", advance: "Advance 60 seconds",
+  "advance-window": "Advance 20 minutes"
+};
+
+function initialState() {
+  return {
+    w1: {clock: 0, started: null, due: null, held: false, claimed: false, sent: 0, manual: 0, log: []},
+    w2: {clock: 0, quotes: Object.fromEntries(Object.keys(quotes).map(id =>
+      [id, {status: "draft", due: null, sent: false}])), log: []},
+    w3: {clock: 0, due: null, completed: false, linkOK: true, sent: false, log: []}
+  };
+}
+
+function record(flow, trigger, result, at = flow.clock) {
+  flow.log.unshift({at, trigger, result});
+  flow.log.length = Math.min(flow.log.length, 24);
+}
+
+function callEvent(flow, action) {
+  let result, sentAt = null;
+  if (action === "miss" || action === "voicemail") {
+    if (flow.held) {
+      result = "Owner handoff is active. No text scheduled.";
+    } else if (flow.started !== null && flow.clock < flow.started + WINDOW) {
+      result = "This caller is still within the 20-minute deduplication window. No additional text scheduled.";
+    } else {
+      flow.started = flow.clock;
+      flow.due = flow.clock + WAIT;
+      result = "Text-back scheduled. Recheck at " + elapsed(flow.due) + ".";
+    }
+  } else if (action === "human") {
+    result = flow.due === null ? "A person answered. No text scheduled." : "A person answered. Pending text canceled.";
+    flow.due = null;
+  } else if (action === "ambiguous" || action === "reply") {
+    flow.due = null;
+    flow.held = true;
+    result = action === "reply"
+      ? "Received: “Can you call me back tomorrow afternoon?” Automated texts paused. The conversation is ready for the owner."
+      : "Call outcome needs review. Automated texts paused. The conversation is ready for the owner.";
+  } else if (action === "claim" && flow.held && !flow.claimed) {
+    flow.claimed = true;
+    result = "The owner claimed the conversation.";
+  } else if (action === "manual" && flow.claimed) {
+    flow.manual += 1;
+    result = "Simulated manual reply: “Thanks. We'll confirm a time and call you back.”";
+  } else if (action === "close" && flow.claimed) {
+    flow.held = false;
+    flow.claimed = false;
+    result = "Handoff closed. The original deduplication window still applies.";
+  } else if (action === "advance" || action === "advance-window") {
+    flow.clock += action === "advance" ? WAIT : WINDOW;
+    if (flow.due !== null && flow.due <= flow.clock) {
+      sentAt = flow.due;
+      flow.due = null;
+      flow.sent += 1;
+    }
+    result = "Simulated clock advanced to " + elapsed(flow.clock) + ".";
+  } else {
+    return;
+  }
+  record(flow, callTriggers[action], result);
+  if (sentAt !== null) {
+    record(flow, "Wait ended", "Confirmed missed call. Sent one simulated text-back.", sentAt);
+  }
+}
+
+function quoteEvent(flow, action, id) {
+  if (action === "advance") {
+    flow.clock += QUOTE_WAIT;
+    record(flow, "Advance 24 hours", "Rechecking each quote with a reminder due.");
+    for (const [ref, quote] of Object.entries(flow.quotes)) {
+      if (quote.due !== null && quote.due <= flow.clock) {
+        quote.due = null;
+        if (quote.status === "awaiting" && !quote.sent) {
+          quote.sent = true;
+          record(flow, ref + " due", "Still awaiting a reply. Sent one simulated quote reminder.");
+        }
+      }
+    }
+    return;
+  }
+  const quote = flow.quotes[id];
+  if (!quote) return;
+  let trigger, result;
+  if (action === "send") {
+    trigger = "Quote sent";
+    if (quote.status === "draft") {
+      quote.status = "awaiting";
+      quote.due = flow.clock + QUOTE_WAIT;
+      result = "Wait scheduled for 24 hours. Only this quote will be rechecked.";
+    } else {
+      result = "This quote was already sent. No second reminder was scheduled.";
+    }
+  } else {
+    const status = {reply: "replied", accept: "accepted", close: "closed"}[action];
+    if (!status) return;
+    trigger = quoteStatus[status];
+    if (quote.status === "awaiting") {
+      result = quote.due === null
+        ? "Recorded the outcome. No further reminders are scheduled."
+        : "Canceled the pending reminder for this quote.";
+      quote.status = status;
+      quote.due = null;
+    } else {
+      result = "This quote is not awaiting a reply. Its status is unchanged.";
+    }
+  }
+  record(flow, id + " · " + trigger, result);
+}
+
+function reviewEvent(flow, action) {
+  let trigger, result;
+  if (action === "schedule") {
+    trigger = "Job scheduled";
+    result = "A review request requires confirmed completion.";
+  } else if (action === "complete") {
+    trigger = "Completion confirmed";
+    if (flow.completed || flow.sent) {
+      result = flow.sent ? "This job already received a review request." : "Completion was already confirmed. No new request scheduled.";
+    } else {
+      flow.due = flow.clock + REVIEW_WAIT;
+      result = "Wait scheduled for 10 minutes. Completion and review destination will be rechecked.";
+    }
+    flow.completed = true;
+  } else if (action === "reopen") {
+    trigger = "Job reopened";
+    flow.completed = false;
+    flow.due = null;
+    result = "The job is open. Any pending review request has been canceled.";
+  } else if (action === "wrong-link" || action === "correct-link") {
+    trigger = "Review link updated";
+    flow.linkOK = action === "correct-link";
+    result = flow.linkOK ? "The review link and the job both belong to Location A." : "The review link now points to Location B.";
+  } else if (action === "advance") {
+    flow.clock += REVIEW_WAIT;
+    trigger = "Advance 10 minutes";
+    if (flow.due === null || flow.due > flow.clock) {
+      result = "No review request is due.";
+    } else {
+      flow.due = null;
+      if (!flow.completed || flow.sent) {
+        result = "The job is open or a review request was already sent.";
+      } else if (!flow.linkOK) {
+        result = "Request blocked: the Location A job points to Location B. Correct the link, then reopen and reconfirm the job to retry.";
+      } else {
+        flow.sent = true;
+        result = "Job complete and Location A link confirmed. Sent one simulated review request.";
+      }
+    }
+  } else {
+    return;
+  }
+  record(flow, "J-201 · " + trigger, result);
+}
+
+function elapsed(seconds) {
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
+}
+
+const storageKey = "never-lose-a-lead-demo-v1";
+function loadState() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey));
+    if (saved?.w1?.log && saved?.w2?.quotes && saved?.w3?.log) return saved;
+  } catch {
+    // The demo also works when browser storage is disabled.
+  }
+  return initialState();
+}
+
+function saveState(state) {
+  try { sessionStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Keep the in-memory state. */ }
+}
+
+function startDemo() {
+  const get = id => document.getElementById(id);
+  const text = (id, value) => { get(id).textContent = value; };
+  const scheduled = value => value === null ? "None" : elapsed(value);
+  const requested = new URLSearchParams(location.search).get("flow");
+  const active = ["w1", "w2", "w3"].includes(requested) ? requested : "w1";
+  let state = loadState();
+  const cards = {};
+
+  for (const [id, name] of Object.entries(quotes)) {
+    const card = get("quote-template").content.firstElementChild.cloneNode(true);
+    card.dataset.quote = id;
+    card.querySelector("h3").textContent = id + " · " + name;
+    get("quotes").append(card);
+    cards[id] = card;
+  }
+
+  get(active).hidden = false;
+  document.querySelector("[data-flow=" + active + "]").setAttribute("aria-current", "page");
+
+  function render() {
+    const flow = state[active];
+    text(active + "-clock", "Simulated time " + elapsed(flow.clock));
+    if (active === "w1") {
+      text("w1-due", scheduled(flow.due));
+      text("w1-sent", flow.sent);
+      text("w1-handoff", flow.claimed ? "Claimed" : flow.held ? "Awaiting handoff" : "None");
+      text("w1-manual", flow.manual);
+      get("w1-claim").disabled = !flow.held || flow.claimed;
+      get("w1-manual-reply").disabled = !flow.claimed;
+      get("w1-close").disabled = !flow.claimed;
+    } else if (active === "w2") {
+      for (const [id, quote] of Object.entries(flow.quotes)) {
+        cards[id].querySelector('[data-value="status"]').textContent = quoteStatus[quote.status];
+        cards[id].querySelector('[data-value="due"]').textContent = scheduled(quote.due);
+        cards[id].querySelector('[data-value="sent"]').textContent = Number(quote.sent);
+      }
+    } else {
+      text("w3-status", flow.completed ? "Completed" : "Completion unconfirmed");
+      text("w3-due", scheduled(flow.due));
+      text("w3-sent", Number(flow.sent));
+      text("w3-location", flow.linkOK ? "Location A · Correct" : "Location B · Incorrect");
+      get("w3-location").classList.toggle("warning", !flow.linkOK);
+      text("w3-link", flow.linkOK ? "https://example.invalid/loc-a/review" : "https://example.invalid/loc-b/review");
+      get("w3-wrong").disabled = !flow.linkOK;
+      get("w3-correct").disabled = flow.linkOK;
+    }
+
+    get("empty-log").hidden = flow.log.length > 0;
+    get("event-list").replaceChildren(...flow.log.map(entry => {
+      const item = document.createElement("li");
+      const time = document.createElement("time");
+      const trigger = document.createElement("strong");
+      const result = document.createElement("p");
+      time.textContent = elapsed(entry.at);
+      trigger.textContent = entry.trigger;
+      result.textContent = entry.result;
+      item.append(time, trigger, result);
+      return item;
+    }));
+  }
+
+  get("workflow").addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button || button.disabled) return;
+    const action = button.dataset.action;
+    if (active === "w1") callEvent(state.w1, action);
+    if (active === "w2") quoteEvent(state.w2, action, button.closest("[data-quote]")?.dataset.quote);
+    if (active === "w3") reviewEvent(state.w3, action);
+    saveState(state);
+    render();
+  });
+  get("reset").addEventListener("click", () => {
+    state = initialState();
+    saveState(state);
+    render();
+  });
+  render();
+}
+
+startDemo();
+</script>
+</body>
+</html>
