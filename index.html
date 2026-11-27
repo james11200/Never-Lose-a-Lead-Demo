@@ -153,6 +153,7 @@
           <div><dt>Review requests</dt><dd id="w3-sent"></dd></div>
           <div><dt>Review destination</dt><dd id="w3-location"></dd></div>
         </dl>
+        <div class="hint" id="w3-retry" role="status"></div>
         <p class="muted hint">Sample link <code id="w3-link"></code></p>
         <div class="group-grid">
           <section class="group">
@@ -240,6 +241,7 @@ function callEvent(flow, action) {
     }
   } else if (action === "human") {
     result = flow.due === null ? "A person answered. No text scheduled." : "A person answered. Pending text canceled.";
+    if (flow.due !== null) flow.started = null;
     flow.due = null;
   } else if (action === "ambiguous" || action === "reply") {
     flow.due = null;
@@ -425,6 +427,9 @@ function startDemo() {
       text("w3-due", scheduled(flow.due));
       text("w3-sent", Number(flow.sent));
       text("w3-location", flow.linkOK ? "Location A · Correct" : "Location B · Incorrect");
+      text("w3-retry", flow.completed && flow.linkOK && flow.due === null && !flow.sent
+        ? "Review link restored. Reopen the job, then confirm completion to schedule the request again."
+        : "");
       get("w3-location").classList.toggle("warning", !flow.linkOK);
       text("w3-link", flow.linkOK ? "https://example.invalid/loc-a/review" : "https://example.invalid/loc-b/review");
       get("w3-wrong").disabled = !flow.linkOK;
